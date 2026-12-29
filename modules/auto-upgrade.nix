@@ -57,7 +57,7 @@ in
       ExecStart = pkgs.writeShellScript "home-ai-autoupdate-runner" ''
         set -e
         REPO_DIR=""
-        for candidate in "${defaultRepoPath}" "/home/deck/home-ai-server" "/etc/nixos"; do
+        for candidate in "/home-ai-server" "${defaultRepoPath}" "/home/deck/home-ai-server" "/etc/nixos"; do
           if [ -d "$candidate/.git" ] && [ -f "$candidate/service.sh" ]; then
             REPO_DIR="$candidate"
             break

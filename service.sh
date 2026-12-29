@@ -68,8 +68,13 @@ function host_notify_kde() {
     local user_bus="/run/user/1000/bus"
     if [ -S "$user_bus" ]; then
         echo "[+] Sending KDE desktop notification..."
-        sudo -u deck DBUS_SESSION_BUS_ADDRESS="unix:path=$user_bus" \
-            notify-send -u "$urgency" -i system-software-update "$title" "$message" 2>/dev/null || true
+        if [ "$EUID" -eq 0 ]; then
+            runuser -u deck -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$user_bus" \
+                notify-send -u "$urgency" -i system-software-update "$title" "$message" 2>/dev/null || true
+        else
+            sudo -u deck DBUS_SESSION_BUS_ADDRESS="unix:path=$user_bus" \
+                notify-send -u "$urgency" -i system-software-update "$title" "$message" 2>/dev/null || true
+        fi
     fi
 }
 
@@ -151,7 +156,11 @@ function host_stage_update() {
     
     check_sudo
     echo "[+] Building and staging NixOS system into bootloader (nixos-rebuild boot)..."
-    sudo nixos-rebuild boot --flake .#${FLAKE_HOST}
+    if [ "$EUID" -eq 0 ]; then
+        nixos-rebuild boot --flake .#${FLAKE_HOST}
+    else
+        sudo nixos-rebuild boot --flake .#${FLAKE_HOST}
+    fi
     
     if [ -d "$SCRIPT_DIR/docker" ]; then
         echo "[+] Pre-pulling Docker service images in background..."
@@ -213,7 +222,11 @@ function host_update_system() {
     git pull || echo "[-] Git pull failed, continuing anyway..."
     
     check_sudo
-    sudo nixos-rebuild switch --flake .#${FLAKE_HOST}
+    if [ "$EUID" -eq 0 ]; then
+        nixos-rebuild switch --flake .#${FLAKE_HOST}
+    else
+        sudo nixos-rebuild switch --flake .#${FLAKE_HOST}
+    fi
     echo "[+] NixOS System update finished."
 }
 
